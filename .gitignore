@@ -1,0 +1,78 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+cre.txt
+*credentials*
+*secret*
+*.pem
+*.key
+
+# Python virtual environments and caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local databases and incident data
+*.db
+*.db.*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-wal
+*.sqlite-shm
+
+# Generated vector database
+database/mitre/chroma_store/
+
+# Node dependencies
+node_modules/
+agentsocx-whatsapp/node_modules/
+agentsocx-whatsapp_backup/
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+temp/
+
+# Large archives and generated model artifacts
+*.zip
+agents/intelligence/ml_models/AgentSOCX_CICIDS2017_RF/
+agents/intelligence/ml_models/temp/
+
+# Generated evaluation output
+evaluation_results.json
+evaluation_realtime_results.json
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# WhatsApp authentication and session data
+agentsocx-whatsapp/auth/
+agentsocx-whatsapp/session/
+agentsocx-whatsapp/.wwebjs_auth/
+agentsocx-whatsapp/creds.json
+agentsocx-whatsapp/*creds*
+
+# WhatsApp authentication and session data
+agentsocx-whatsapp/auth/
+agentsocx-whatsapp/session/
+agentsocx-whatsapp/.wwebjs_auth/
+agentsocx-whatsapp/creds.json
+agentsocx-whatsapp/*creds*
+
+# WhatsApp authentication and session data
+agentsocx-whatsapp/auth/
+agentsocx-whatsapp/session/
+agentsocx-whatsapp/.wwebjs_auth/
+agentsocx-whatsapp/creds.json
+agentsocx-whatsapp/*creds*
+run/*.pid

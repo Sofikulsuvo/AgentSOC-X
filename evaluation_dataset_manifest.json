@@ -1,0 +1,30 @@
+{
+  "dataset_name": "AgentSOC-X 500-case ATT&CK-grounded benchmark",
+  "version": "1.0",
+  "seed": 42,
+  "n_cases": 500,
+  "ground_truth_independent_of_system_under_test": true,
+  "composition": {
+    "ssh_bruteforce": 50,
+    "rdp_bruteforce": 50,
+    "password_spraying": 50,
+    "suspicious_auth": 50,
+    "valid_accounts": 50,
+    "powershell": 50,
+    "remote_services": 50,
+    "discovery": 50,
+    "c2": 50,
+    "exfiltration": 50
+  },
+  "mitre_techniques": {
+    "T1110": 150,
+    "T1110.003": 50,
+    "T1078": 50,
+    "T1059.001": 50,
+    "T1021": 50,
+    "T1046": 50,
+    "T1071.001": 50,
+    "T1567": 50
+  },
+  "note": "Controlled benchmark generated from MITRE ATT&CK-grounded scenario templates; not a downloaded real-world dataset."
+}

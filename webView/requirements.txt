@@ -1,0 +1,9 @@
+streamlit
+pandas
+requests
+
+matplotlib
+plotly
+networkx
+
+python-dotenv
