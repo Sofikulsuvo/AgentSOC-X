@@ -7,22 +7,7 @@ import time
 # Intelligence
 # =====================================================
 
-from mcp_agent.client import (
-    lookup_threat_intelligence,
-    search_mitre_knowledge
-)
-
-from agents.intelligence.ml_models.risk_predictor import (
-    predict_risk
-)
-
-from agents.intelligence.reasoning_agent.llm_reasoner import (
-    analyze_alert
-)
-
-from agents.intelligence.graph_agent.campaign_detector import (
-    detect_campaign
-)
+from agents.orchestrator import orchestrator
 
 from agents.intelligence.graph_agent.correlation import (
     AttackGraph
@@ -218,433 +203,49 @@ def build_incident(data):
 
 
     # =================================================
-    # 2. Threat Intelligence (MCP)
+    # =================================================
+    # 2-5. CENTRALIZED INVESTIGATION
     # =================================================
 
-    print_stage(
-        2,
-        "THREAT INTELLIGENCE LOOKUP"
+    from agents.orchestrator import orchestrator
+
+    print_stage(2, "CENTRALIZED AGENT INVESTIGATION")
+
+    investigation_start = time.perf_counter()
+
+    investigation = orchestrator.investigate(alert)
+
+    threat = investigation["threat"]
+    mitre = investigation["mitre"]
+    campaign = investigation["campaign"]
+    risk_score = investigation["risk_score"]
+
+    abuse_score = investigation["abuse_score"]
+    vt_malicious = investigation["vt_malicious"]
+    vt_suspicious = investigation["vt_suspicious"]
+    vt_harmless = investigation["vt_harmless"]
+    vt_undetected = investigation["vt_undetected"]
+
+    failed_attempts = investigation["failed_attempts"]
+    campaign_flag = investigation["campaign_flag"]
+    previous_incidents = investigation["previous_incidents"]
+
+    timings = investigation["timings"]
+    threat_ms = timings.get("threat_intelligence", 0)
+    mitre_ms = timings.get("mitre", 0)
+    campaign_ms = timings.get("campaign", 0)
+    ml_ms = timings.get("ml", 0)
+
+    print_result("Threat Intelligence", threat)
+    print_result("MITRE ATT&CK", mitre)
+    print_result("Campaign", campaign if campaign else "NO CAMPAIGN")
+    print_result("ML Risk Score", risk_score)
+    print_result(
+        "Total Investigation Time",
+        f"{elapsed_ms(investigation_start):.3f} ms"
     )
 
-    threat_start = (
-        time.perf_counter()
-    )
 
-    threat = {}
-
-    abuse_score = 0
-    vt_malicious = 0
-    vt_suspicious = 0
-    vt_harmless = 0
-    vt_undetected = 0
-
-    try:
-
-        if source_ip:
-
-            threat = lookup_threat_intelligence(
-                source_ip
-            )
-
-        else:
-
-            print_result(
-                "Source IP",
-                "NOT AVAILABLE"
-            )
-
-        threat_ms = elapsed_ms(
-            threat_start
-        )
-
-        abuse_data = threat.get(
-            "abuseipdb",
-            {}
-        )
-
-        if not isinstance(
-            abuse_data,
-            dict
-        ):
-
-            abuse_data = {}
-
-        abuse_score = abuse_data.get(
-            "abuse_score",
-            0
-        )
-
-        vt_data = threat.get(
-            "virustotal",
-            {}
-        )
-
-        if not isinstance(
-            vt_data,
-            dict
-        ):
-
-            vt_data = {}
-
-        vt_malicious = vt_data.get(
-            "malicious",
-            0
-        )
-
-        vt_suspicious = vt_data.get(
-            "suspicious",
-            0
-        )
-
-        vt_harmless = vt_data.get(
-            "harmless",
-            0
-        )
-
-        vt_undetected = vt_data.get(
-            "undetected",
-            0
-        )
-
-        print_result(
-            "Status",
-            "SUCCESS"
-        )
-
-        print_result(
-            "Source IP",
-            source_ip
-        )
-
-        print_result(
-            "AbuseIPDB Score",
-            abuse_score
-        )
-
-        print_result(
-            "VirusTotal Malicious",
-            vt_malicious
-        )
-
-        print_result(
-            "VirusTotal Suspicious",
-            vt_suspicious
-        )
-
-        print_result(
-            "VirusTotal Harmless",
-            vt_harmless
-        )
-
-        print_result(
-            "VirusTotal Undetected",
-            vt_undetected
-        )
-
-        print_result(
-            "Execution Time",
-            f"{threat_ms:.3f} ms"
-        )
-
-    except Exception as e:
-
-        threat_ms = elapsed_ms(
-            threat_start
-        )
-
-        print_result(
-            "Status",
-            "FAILED"
-        )
-
-        print_result(
-            "Error",
-            str(e)
-        )
-
-        print_result(
-            "Execution Time",
-            f"{threat_ms:.3f} ms"
-        )
-
-
-    # =================================================
-    # 3. MITRE ATT&CK (MCP)
-    # =================================================
-
-    print_stage(
-        3,
-        "MITRE ATT&CK MAPPING"
-    )
-
-    mitre_start = (
-        time.perf_counter()
-    )
-
-    mitre = {}
-
-    try:
-
-        mitre = search_mitre_knowledge(
-            str(alert)
-        )
-
-        mitre_ms = elapsed_ms(
-            mitre_start
-        )
-
-        print_result(
-            "Status",
-            "SUCCESS"
-        )
-
-        print_result(
-            "Mapping",
-            mitre
-        )
-
-        print_result(
-            "Execution Time",
-            f"{mitre_ms:.3f} ms"
-        )
-
-    except Exception as e:
-
-        mitre_ms = elapsed_ms(
-            mitre_start
-        )
-
-        print_result(
-            "Status",
-            "FAILED"
-        )
-
-        print_result(
-            "Error",
-            str(e)
-        )
-
-        print_result(
-            "Execution Time",
-            f"{mitre_ms:.3f} ms"
-        )
-
-
-    # =================================================
-    # 4. Campaign Detection
-    # =================================================
-
-    print_stage(
-        4,
-        "CAMPAIGN DETECTION"
-    )
-
-    campaign_start = (
-        time.perf_counter()
-    )
-
-    campaign = {}
-
-    try:
-
-        if source_ip:
-
-            campaign = detect_campaign(
-                source_ip
-            )
-
-        campaign_ms = elapsed_ms(
-            campaign_start
-        )
-
-        print_result(
-            "Status",
-            "SUCCESS"
-        )
-
-        print_result(
-            "Campaign",
-            campaign
-            if campaign
-            else "NO CAMPAIGN"
-        )
-
-        if campaign:
-
-            print_result(
-                "Incident Count",
-                campaign.get(
-                    "incident_count",
-                    0
-                )
-            )
-
-        print_result(
-            "Execution Time",
-            f"{campaign_ms:.3f} ms"
-        )
-
-    except Exception as e:
-
-        campaign_ms = elapsed_ms(
-            campaign_start
-        )
-
-        print_result(
-            "Status",
-            "FAILED"
-        )
-
-        print_result(
-            "Error",
-            str(e)
-        )
-
-        print_result(
-            "Execution Time",
-            f"{campaign_ms:.3f} ms"
-        )
-
-
-    # =================================================
-    # 5. ML Risk Prediction
-    # =================================================
-
-    print_stage(
-        5,
-        "ML RISK PREDICTION"
-    )
-
-    ml_start = (
-        time.perf_counter()
-    )
-
-    failed_attempts = alert.get(
-        "attempts",
-        alert.get(
-            "failed_attempts",
-            0
-        )
-    )
-
-    campaign_flag = (
-        1
-        if campaign
-        else 0
-    )
-
-    previous_incidents = (
-        campaign.get(
-            "incident_count",
-            0
-        )
-        if isinstance(
-            campaign,
-            dict
-        )
-        else 0
-    )
-
-    risk_score = 0
-
-    try:
-
-        risk_score = predict_risk(
-
-            failed_attempts=failed_attempts,
-
-            abuse_score=abuse_score,
-
-            vt_malicious=vt_malicious,
-
-            campaign=campaign_flag,
-
-            previous_incidents=previous_incidents
-
-        )
-
-        risk_score = max(
-            0.0,
-            min(
-                float(risk_score),
-                100.0
-            )
-        )
-
-        ml_ms = elapsed_ms(
-            ml_start
-        )
-
-        print_result(
-            "Status",
-            "SUCCESS"
-        )
-
-        print_result(
-            "Failed Attempts",
-            failed_attempts
-        )
-
-        print_result(
-            "AbuseIPDB Score",
-            abuse_score
-        )
-
-        print_result(
-            "VirusTotal Malicious",
-            vt_malicious
-        )
-
-        print_result(
-            "Campaign",
-            campaign_flag
-        )
-
-        print_result(
-            "Previous Incidents",
-            previous_incidents
-        )
-
-        print_result(
-            "ML Risk Score",
-            risk_score
-        )
-
-        print_result(
-            "Execution Time",
-            f"{ml_ms:.3f} ms"
-        )
-
-    except Exception as e:
-
-        ml_ms = elapsed_ms(
-            ml_start
-        )
-
-        risk_score = 0
-
-        print_result(
-            "Status",
-            "FAILED"
-        )
-
-        print_result(
-            "Error",
-            str(e)
-        )
-
-        print_result(
-            "ML Risk Score",
-            risk_score
-        )
-
-        print_result(
-            "Execution Time",
-            f"{ml_ms:.3f} ms"
-        )
-
-
-    # =================================================
     # 6. AI Security Reasoning
     # =================================================
 
@@ -689,9 +290,7 @@ def build_incident(data):
 
     try:
 
-        analysis = analyze_alert(
-            context
-        )
+        analysis = orchestrator.analyze(context)
 
         reasoning_ms = elapsed_ms(
             reasoning_start

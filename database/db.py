@@ -1,3 +1,4 @@
+
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -149,9 +150,7 @@ def save_incident(incident):
             )
             """,
             (
-                incident.get(
-                    "incident_id"
-                ),
+                incident.get("incident_id"),
 
                 incident.get(
                     "timestamp",
@@ -163,65 +162,41 @@ def save_incident(incident):
                     "WAZUH"
                 ),
 
-                incident.get(
-                    "source_ip"
+                incident.get("source_ip"),
+
+                incident.get("username"),
+
+                incident.get("event"),
+
+                incident.get("risk_score", 0),
+
+                incident.get("ml_risk_score", 0),
+
+                str(
+                    incident.get("decision", {})
                 ),
 
-                incident.get(
-                    "username"
+                str(
+                    incident.get("mitre", [])
                 ),
 
-                incident.get(
-                    "event"
-                ),
-
-                incident.get(
-                    "risk_score",
-                    0
-                ),
-
-                incident.get(
-                    "ml_risk_score",
-                    0
+                str(
+                    incident.get("analysis", {})
                 ),
 
                 str(
                     incident.get(
-                        "decision",
-                        {}
+                        "llm_reasoning",
+                        incident.get("analysis", {})
                     )
                 ),
 
                 str(
-                    incident.get(
-                        "mitre",
-                        []
-                    )
-                ),
-
-                incident.get(
-                    "analysis"
-                ),
-
-                incident.get(
-                    "llm_reasoning",
-                    incident.get(
-                        "analysis"
-                    )
+                    incident.get("related_nodes", [])
                 ),
 
                 str(
-                    incident.get(
-                        "related_nodes",
-                        []
-                    )
-                ),
-
-                str(
-                    incident.get(
-                        "campaign",
-                        {}
-                    )
+                    incident.get("campaign", {})
                 )
             )
         )
@@ -303,9 +278,7 @@ def get_latest_incident():
 # Get Incident By ID
 # =====================================================
 
-def get_incident_by_id(
-    incident_id
-):
+def get_incident_by_id(incident_id):
 
     conn = get_connection()
 
@@ -320,9 +293,7 @@ def get_incident_by_id(
             WHERE incident_id = ?
             LIMIT 1
             """,
-            (
-                incident_id,
-            )
+            (incident_id,)
         )
 
         row = cursor.fetchone()
@@ -373,54 +344,30 @@ def save_response(response):
             )
             """,
             (
-                response.get(
-                    "incident_id"
-                ),
+                response.get("incident_id"),
 
-                response.get(
-                    "action"
-                ),
+                response.get("action"),
 
-                response.get(
-                    "target"
-                ),
+                response.get("target"),
 
-                response.get(
-                    "risk_score",
-                    0
-                ),
+                response.get("risk_score", 0),
 
-                response.get(
-                    "confidence",
-                    0.0
-                ),
+                response.get("confidence", 0.0),
 
-                response.get(
-                    "timestamp",
-                    utc_timestamp()
-                ),
+                response.get("timestamp", utc_timestamp()),
 
                 response.get(
                     "execution_mode",
                     "SAFE_SIMULATION"
                 ),
 
-                response.get(
-                    "status",
-                    "pending"
-                ),
+                response.get("status", "pending"),
 
-                response.get(
-                    "rollback_action"
-                ),
+                response.get("rollback_action"),
 
-                response.get(
-                    "rollback_status"
-                ),
+                response.get("rollback_status"),
 
-                response.get(
-                    "error_reason"
-                )
+                response.get("error_reason")
             )
         )
 
@@ -429,6 +376,7 @@ def save_response(response):
     finally:
 
         conn.close()
+
 
 # =====================================================
 # Get All Responses
@@ -466,9 +414,7 @@ def get_all_responses():
 # Get Response By Incident
 # =====================================================
 
-def get_response_by_incident(
-    incident_id
-):
+def get_response_by_incident(incident_id):
 
     conn = get_connection()
 
@@ -483,9 +429,7 @@ def get_response_by_incident(
             WHERE incident_id = ?
             ORDER BY id DESC
             """,
-            (
-                incident_id,
-            )
+            (incident_id,)
         )
 
         rows = cursor.fetchall()
@@ -498,3 +442,4 @@ def get_response_by_incident(
     finally:
 
         conn.close()
+

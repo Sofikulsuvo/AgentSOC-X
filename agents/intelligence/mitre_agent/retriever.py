@@ -105,319 +105,106 @@ def create_embedding(text):
 
 
 def boost_score(alert_text, technique):
-
-
     text = alert_text.lower()
-
     name = technique["name"].lower()
-
+    technique_id = technique.get("technique_id", "")
     score = 0
 
+    # Password spraying
+    spraying_indicators = (
+        "password spraying",
+        "password spray",
+        "multiple users",
+        "many users",
+        "multiple accounts",
+        "multiple user accounts",
+    )
 
+    if any(term in text for term in spraying_indicators):
+        if technique_id == "T1110.003":
+            score += 45
 
-    if (
+    # Brute force and password guessing
+    brute_force_indicators = (
+        "brute force",
+        "failed login",
+        "failed authentication",
+        "repeated login",
+        "password guessing",
+        "multiple failed",
+    )
 
-        "multiple users" in text
+    if any(term in text for term in brute_force_indicators):
+        if technique_id == "T1110":
+            score += 35
+        elif technique_id == "T1110.001":
+            score += 25
 
-        or
-
-        "many users" in text
-
-        or
-
-        "multiple accounts" in text
-
-    ):
-
-
-        if "password spraying" in name:
-
-            score += 30
-
-
-
-
-
-    if (
-
-        "failed login" in text
-
-        or
-
-        "failed authentication" in text
-
-        or
-
-        "password guessing" in text
-
-    ):
-
-
-        if "brute force" in name:
-
-            score += 20
-
-
-        if "password guessing" in name:
-
-            score += 20
-
-
-
-
-
-
+    # SSH remote services, not SSH hijacking
     if "ssh" in text:
+        if technique_id == "T1021.004":
+            score += 20
 
+        if "ssh hijacking" in name:
+            score -= 25
 
-        if name == "ssh":
-
-            score += 15
-
-
-        elif "ssh" in name:
-
-            score += 5
-
-
-
-
-
-
-    if (
-
-        "email" in text
-
-        or
-
-        "phishing" in text
-
-        or
-
-        "malicious link" in text
-
-    ):
-
-
+    # Phishing
+    if any(term in text for term in (
+        "email",
+        "phishing",
+        "malicious link",
+    )):
         if "phishing" in name:
-
             score += 30
-
-
-
-
-
-
-    # False positive reduction
-
-
-    if (
-
-        "failed login" in text
-
-        and
-
-        "ssh hijacking" in name
-
-    ):
-
-        score -= 30
-
-
-
-
-
-
-    if (
-
-        "failed authentication" in text
-
-        and
-
-        "multi-factor" in name
-
-    ):
-
-        score -= 30
-
-
-
-
-
-
-    if (
-
-        "failed login" in text
-
-        and
-
-        "login item" in name
-
-    ):
-
-        score -= 30
-
-
 
     return score
 
 
-
-
-
-
-
-# =====================================================
-# MITRE Search
-# =====================================================
-
-
 def search_mitre(alert_text):
-
-
-    embedding = create_embedding(
-
-        alert_text
-
-    )
-
-
+    embedding = create_embedding(alert_text)
 
     results = collection.query(
-
-        query_embeddings=[
-
-            embedding
-
-        ],
-
+        query_embeddings=[embedding],
         n_results=5
-
     )
-
-
 
     techniques = []
 
+    ids = results.get("ids", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
+    distances = results.get("distances", [[]])[0]
 
-
-    for i in range(
-
-        len(results["ids"][0])
-
-    ):
-
-
-        metadata = results["metadatas"][0][i]
-
-
+    for i, metadata in enumerate(metadatas):
+        if not metadata:
+            continue
 
         technique = {
-
-
-            "technique_id":
-
-            metadata["technique_id"],
-
-
-
-            "name":
-
-            metadata["name"],
-
-
-
-            "description":
-
-            metadata["description"],
-
-
-
-            "confidence":
-
-            round(
-
-                results["distances"][0][i],
-
-                3
-
-            )
-
+            "technique_id": metadata["technique_id"],
+            "name": metadata["name"],
+            "description": metadata["description"],
+            "confidence": round(distances[i], 3),
         }
 
-
-
-
-
         technique["soc_score"] = boost_score(
-
             alert_text,
-
             technique
-
         )
 
-
-
-        techniques.append(
-
-            technique
-
-        )
-
-
-
-
-
+        techniques.append(technique)
 
     techniques.sort(
-
-        key=lambda x:
-
-        (
-
-            x["soc_score"],
-
-            -x["confidence"]
-
+        key=lambda item: (
+            item["soc_score"],
+            -item["confidence"]
         ),
-
         reverse=True
-
     )
 
-
-
-
-
-
-
-    filtered = []
-
-
-
-    for technique in techniques:
-
-
-        if (
-
-            technique["soc_score"] > 0
-
-            or
-
-            technique["confidence"] < 0.25
-
-        ):
-
-
-            filtered.append(
-
-                technique
-
-            )
-
-
-
-
+    # Return only techniques supported by explicit alert indicators.
+    filtered = [
+        technique
+        for technique in techniques
+        if technique["soc_score"] > 0
+    ]
 
     return filtered[:3]
