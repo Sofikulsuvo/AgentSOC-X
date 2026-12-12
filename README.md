@@ -1,202 +1,760 @@
-AgentSOC-X
-An LLM-Powered Multi-Agent Workflow System for Security Alert Analysis and Incident Response
+# AgentSOC-X
+## An LLM-Powered Multi-Agent Workflow System for Security Alert Analysis and Incident Response
 
-AgentSOC-X is a locally hosted, Wazuh-centred security alert investigation and controlled-response system. It is designed to help small organizations and small SOC teams investigate security alerts more consistently while keeping the core analysis workflow under their own control.
+AgentSOC-X is a locally hosted, Wazuh-centred security alert investigation and controlled response system designed for small organizations and SOC teams.
 
-The system turns an individual SIEM alert into a contextualized incident with supporting threat-intelligence evidence, MITRE ATT&CK context, AI-assisted reasoning, a policy-controlled response decision, and an auditable incident record.
-Project status: Capstone project. Setup and runtime requirements can vary with the local Wazuh installation, model availability, threat-intelligence API access, and WhatsApp configuration. Review the configuration notes before running it.
+It uses multiple AI agents, a local Large Language Model (LLM), threat intelligence services, MITRE ATT&CK knowledge retrieval, machine learning, and policy-based response mechanisms to help security teams investigate alerts and manage security incidents.
 
-Contents
-- Key capabilities
-- How it works
-- Technology stack
-- Repository structure
-- Requirements
-- Installation
-- Configuration
-- Running the system
-- Submitting a test alert
-- Validation
-- Security notes
-- Limitations
-- Contributing
-- License
-Key capabilities
-- Wazuh alert ingestion: receives security alert data through the FastAPI application.
-- Incident construction: normalizes alert information and prepares an incident for investigation.
-- Multi-agent orchestration: coordinates the investigation workflow and available tools.
-- Threat-intelligence lookups: supports VirusTotal and AbuseIPDB reputation checks when valid API credentials are configured.
-- MITRE ATT&CK retrieval: searches a ChromaDB knowledge collection using embeddings generated with Ollama's nomic-embed-text model.
-- Local LLM reasoning: uses Ollama with llama3.2:3b for AI-assisted analysis.
-- Risk prediction: uses the project's machine-learning component to estimate incident risk.
-- Policy-controlled response: applies deterministic decision logic before a response action is selected.
-- Incident persistence: stores incident information in SQLite.
-- Web dashboard: provides a Streamlit interface for viewing incident and threat information.
-- WhatsApp notifications: can send notifications through the Node.js WhatsApp gateway when it is configured and connected.
-How it works
-The high-level workflow is:
-1. Wazuh produces an alert.
-2. The FastAPI endpoint receives the alert.
-3. The incident workflow prepares and normalizes the alert.
-4. The orchestrator coordinates the investigation agents and MCP tools.
-5. Threat-intelligence sources and MITRE ATT&CK retrieval provide context.
-6. The local LLM generates an investigation analysis and recommendation.
-7. The ML component estimates risk.
-8. The deterministic decision engine evaluates the recommendation against policy.
-9. The response component handles the selected action.
-10. The incident is stored in SQLite and may be shown in the dashboard or sent through WhatsApp.
-Important design principle: AI-generated analysis is not the same as authorization to take action. The intended design separates AI recommendations from deterministic policy decisions. Review and test response-execution behaviour carefully in your own environment before connecting the system to production infrastructure.
-Technology stack
-Area	Technology
-SIEM / alert source	Wazuh
-API	Python, FastAPI, Uvicorn
-Local LLM runtime	Ollama
-LLM model	llama3.2:3b
-Embedding model	nomic-embed-text
-Vector retrieval	ChromaDB
-Threat intelligence	VirusTotal, AbuseIPDB
-ATT&CK knowledge	MITRE ATT&CK
-Machine learning	Python / scikit-learn components
-Database	SQLite
-Dashboard	Streamlit
-Notification gateway	Node.js, WhatsApp Web.js
-Agent/tool integration	Agent orchestrator and MCP tool integration
+The system aims to reduce manual investigation time while keeping security data and AI processing under local control.
 
+---
 
-Repository structure
-The main project directories include:
+## 1. Project Overview
+
+Traditional security alert investigation often requires analysts to manually check IP addresses, review threat intelligence, identify attack techniques, evaluate risk, and decide how to respond.
+
+AgentSOC-X brings these activities together in an automated multi-agent workflow.
+
+### Main Features
+
+- Wazuh security alert integration.
+- FastAPI-based alert ingestion.
+- Multi-agent workflow orchestration.
+- MCP-based tool integration.
+- Local LLM reasoning using Ollama.
+- VirusTotal IP reputation lookup.
+- AbuseIPDB threat intelligence lookup.
+- MITRE ATT&CK knowledge retrieval using RAG.
+- ChromaDB vector database.
+- Machine learning-based risk prediction.
+- AI-assisted security analysis and recommendations.
+- Deterministic policy-based response decisions.
+- Controlled response execution.
+- SQLite incident storage.
+- Streamlit security dashboard.
+- Incident and attack graph visualization.
+- WhatsApp incident notifications.
+
+## 2. System Architecture
+
+AgentSOC-X follows a multi-stage investigation and response workflow.
+
+```text
+                 WAZUH SIEM
+                     |
+                     v
+               FASTAPI WEBHOOK
+                     |
+                     v
+                ALERT WORKER
+                     |
+                     v
+               INCIDENT BUILDER
+                     |
+                     v
+             AGENT ORCHESTRATOR
+                  (MCP HOST)
+                     |
+                     v
+             LOCAL LLM - OLLAMA
+                 LLAMA 3.2:3B
+                     |
+                     v
+              MCP CLIENT / SERVER
+                     |
+          +----------+-----------+
+          |          |           |
+          v          v           v
+      VIRUSTOTAL  ABUSEIPDB   MITRE ATT&CK
+                               RAG
+                                  |
+                              CHROMADB
+                     |
+                     v
+             CAMPAIGN DETECTION
+                     |
+                     v
+              ML RISK PREDICTION
+                     |
+                     v
+              AI SECURITY REASONING
+                     |
+                     v
+               DECISION ENGINE
+                     |
+                     v
+              RESPONSE EXECUTOR
+                     |
+          +----------+-----------+
+          |          |           |
+          v          v           v
+       FIREWALL   SQLITE      WHATSAPP
+                   DATABASE   NOTIFICATION
+                     |
+                     v
+              STREAMLIT DASHBOARD
+```
+
+The LLM supports investigation, reasoning, and recommendations. The deterministic Decision Engine applies response policies before actions are executed.
+
+The LLM does not directly control the firewall or execute arbitrary system commands.
+
+## 3. Technologies Used
+
+| Component | Technology |
+|---|---|
+| Operating System | Ubuntu Linux |
+| Programming Language | Python |
+| Backend API | FastAPI |
+| API Server | Uvicorn |
+| Agent Communication | MCP / FastMCP |
+| Agent Orchestration | Python |
+| Local LLM Runtime | Ollama |
+| LLM Model | Llama 3.2 3B |
+| Embedding Model | Nomic Embed Text |
+| Vector Database | ChromaDB |
+| Machine Learning | Scikit-learn |
+| Data Processing | NumPy, Pandas |
+| Graph Processing | NetworkX |
+| Visualization | Plotly |
+| Dashboard | Streamlit |
+| Database | SQLite |
+| WhatsApp Gateway | Node.js / npm |
+| WhatsApp Library | Baileys, if used by the installed gateway |
+| Threat Intelligence | VirusTotal and AbuseIPDB |
+| SIEM | Wazuh |
+
+## 4. Project Directory Structure
+
+The following is a logical overview of the main project components. Actual files may vary with the current implementation.
+
+```text
 AgentSOC-X/
-├── agents/                 # Investigation, intelligence and response agents
-├── agentsocx-whatsapp/     # WhatsApp notification gateway
-├── api/                    # FastAPI application and API modules
-├── database/               # Database code and MITRE-related utilities
-├── mcp_agent/              # MCP-related integration
-├── webView/                # Streamlit dashboard
-├── tests/                  # Project tests, where available
-├── requirements.txt        # Main Python dependencies
+│
+├── agents/
+│   ├── alert_agent/
+│   │   └── worker.py
+│   │
+│   ├── incident/
+│   │   └── incident_builder.py
+│   │
+│   ├── orchestrator/
+│   │   └── agent_orchestrator.py
+│   │
+│   ├── intelligence/
+│   │   ├── threat_agent/
+│   │   │   └── intel_lookup.py
+│   │   │
+│   │   └── mitre_agent/
+│   │       └── retriever.py
+│   │
+│   └── responder/
+│       ├── decision.py
+│       ├── executor.py
+│       └── integrations/
+│           ├── firewall/
+│           └── whatsapp/
+│
+├── api/
+│   └── webhook.py
+│
+├── mcp_agent/
+│   ├── client.py
+│   └── server.py
+│
+├── database/
+│   ├── db.py
+│   └── mitre/
+│       └── chroma_store/
+│
+├── webView/
+│   ├── app.py
+│   ├── api_client.py
+│   └── pages/
+│
+├── agentsocx-whatsapp/
+│   ├── package.json
+│   └── server.js
+│
+├── tests/
+│
+├── evaluate.py
+├── evaluate_full_pipeline.py
+├── requirements.txt
+├── agentsocx.db
 └── README.md
-The repository may contain additional modules and files. This overview is not a complete file inventory.
-Requirements
-Prepare the following on the host where you intend to run AgentSOC-X:
-- Linux environment (the project has been developed and tested in an Ubuntu virtual machine).
-- Python 3 and pip.
-- Node.js and npm for the WhatsApp gateway.
-- Ollama.
-- The Ollama models llama3.2:3b and nomic-embed-text.
-- A working Wazuh deployment if you want to receive real Wazuh alerts.
-- VirusTotal and AbuseIPDB API keys if you want to use those external lookups.
-- WhatsApp account/session setup if you want to use WhatsApp notifications.
-Exact supported versions should be checked against the installed environment and dependency files. The project is not a one-command Docker deployment.
-Installation
-1. Clone the repository
-git clone https://github.com/Sofikulsuvo/AgentSOC-X.git
-cd AgentSOC-X
-2. Create and activate a Python virtual environment
-python3 -m venv venv
-source venv/bin/activate
-python -m pip install --upgrade pip
-3. Install Python dependencies
-pip install -r requirements.txt
-For the Streamlit dashboard, install its separate dependencies:
-pip install -r webView/requirements.txt
-4. Install Node.js dependencies for WhatsApp
-cd agentsocx-whatsapp
-npm install
-cd ..
-5. Install and prepare Ollama models
-Install Ollama using the official instructions for your operating system: https://ollama.com/download
+```
 
-Then pull the models:
+## 5. System Requirements
+
+Before installation, prepare the following software.
+
+| Software | Purpose |
+|---|---|
+| Ubuntu Linux | Main operating system |
+| Python 3.12+ | Python application runtime; verify package compatibility |
+| pip | Python package installation |
+| Node.js 20+ | WhatsApp gateway runtime, if using Baileys |
+| npm | Node.js package manager |
+| Ollama | Local LLM and embedding runtime |
+| Wazuh | Security monitoring and alert generation |
+| SQLite | Incident database |
+
+You also need API credentials for the external threat intelligence services you want to use.
+
+## 6. Installation Guide
+
+### Step 1: Download or Clone the Project
+
+Open a terminal and navigate to the project directory.
+
+```bash
+cd ~/Desktop/AgentSOC-X
+```
+
+Check the project files:
+
+```bash
+pwd
+ls -la
+```
+
+### Step 2: Create a Python Virtual Environment
+
+```bash
+python3 -m venv venv
+```
+
+Activate the environment:
+
+```bash
+source venv/bin/activate
+```
+
+Upgrade pip:
+
+```bash
+pip install --upgrade pip
+```
+
+### Step 3: Install Python Dependencies
+
+Install the packages listed in `requirements.txt`.
+
+```bash
+pip install -r requirements.txt
+```
+
+Check the installed packages:
+
+```bash
+pip list
+```
+
+**Note:** Python dependencies are installed using pip. Node.js packages must be installed separately using npm.
+
+### Step 4: Install and Configure Ollama
+
+Install Ollama using the official instructions:
+
+https://ollama.com/download
+
+Check whether Ollama is available:
+
+```bash
+ollama --version
+```
+
+Download the required models:
+
+```bash
 ollama pull llama3.2:3b
 ollama pull nomic-embed-text
-Confirm that Ollama can see the models:
-ollama list
-Ollama must be running and reachable by the application. The current MITRE retriever uses the local Ollama embeddings API.
-6. Prepare project data and local services
-Some runtime resources are environment-specific and are not included in Git, such as local databases, generated ChromaDB data, model files, and WhatsApp authentication sessions. A fresh clone may therefore require additional initialization before all features are available.
+```
 
-In particular:
-- Confirm that the MITRE ATT&CK ChromaDB collection expected by the active retriever exists at database/mitre/chroma_store.
-- Confirm that required machine-learning model artifacts are present at the paths expected by the application.
-- Configure and connect Wazuh before expecting live SIEM alerts.
-- Do not assume that running a database builder is safe without first checking its configured output path and the path used by the runtime retriever.
-If a required artifact is missing, consult the relevant project module and setup instructions before generating it. Do not copy local databases, credentials, or WhatsApp sessions from another user's machine.
-Configuration
-The application may require local configuration for:
-- VirusTotal API access.
-- AbuseIPDB API access.
-- WhatsApp destination number and gateway URL.
-- Wazuh integration and alert delivery.
-- Local service URLs and other environment-specific settings.
-Do not commit secrets. Keep API keys, phone numbers, passwords, tokens, and local .env files out of version control. The repository's .gitignore is intended to exclude local environment files and authentication material.
+Check installed models:
 
-Before running the system, inspect the configuration variables referenced by the application code and configure them in your local environment. Do not place real credentials in this README or in public issue reports.
-Running the system
-Run each component in a separate terminal from the project root, unless otherwise noted.
-1. Start Ollama
-Make sure the Ollama service is running and both required models are available:
+```bash
 ollama list
-2. Start the FastAPI backend
-From the project root, with the Python virtual environment active:
-uvicorn api.webhook:app --host 0.0.0.0 --port 5000
-The backend is expected to listen on port 5000. Check the API's actual health route in the current application code or its API documentation before relying on a particular health-check URL.
-3. Start the WhatsApp gateway (optional)
-In another terminal:
+```
+
+Test the local LLM:
+
+```bash
+ollama run llama3.2:3b
+```
+
+Example prompt:
+
+```text
+Explain what repeated failed SSH authentication attempts may indicate.
+```
+
+Exit the interactive session:
+
+```text
+/bye
+```
+
+### Step 5: Configure Environment Variables
+
+Create or update the project's `.env` file using the variable names expected by the application.
+
+Example:
+
+```env
+VIRUSTOTAL_API_KEY=your_virustotal_api_key
+ABUSEIPDB_API_KEY=your_abuseipdb_api_key
+```
+
+Do not commit real API keys, passwords, or session credentials to GitHub.
+
+Check that the application loads the correct environment variable names before running it.
+
+### Step 6: Configure WhatsApp Gateway
+
+AgentSOC-X uses a separate Node.js gateway for WhatsApp notifications.
+
+Check Node.js and npm:
+
+```bash
+node --version
+npm --version
+```
+
+Navigate to the WhatsApp directory:
+
+```bash
+cd agentsocx-whatsapp
+```
+
+If the gateway uses Baileys, install it and its required dependencies:
+
+```bash
+npm install @whiskeysockets/baileys express pino dotenv
+```
+
+Start the gateway:
+
+```bash
+node server.js
+```
+
+If the application uses npm scripts, you can also run:
+
+```bash
+npm start
+```
+
+**Important:** Use the WhatsApp library imported by the actual `server.js`. If the existing gateway uses `whatsapp-web.js`, retain that implementation rather than replacing it with Baileys without updating the code.
+
+For Baileys, the first connection generally requires linking the WhatsApp account through the QR code or pairing procedure implemented in the gateway.
+
+Keep authentication/session data private.
+
+## 7. Running AgentSOC-X
+
+Start each service in its own terminal.
+
+### Terminal 1: Activate Python Environment
+
+```bash
+cd ~/Desktop/AgentSOC-X
+source venv/bin/activate
+```
+
+### Terminal 2: Start Ollama
+
+Make sure Ollama is running and the required models are available.
+
+```bash
+ollama list
+```
+
+If the service is not already running, start it using the appropriate method for your Ubuntu installation.
+
+### Terminal 3: Start MCP Services
+
+Start the MCP server or services using the actual entry point and startup command configured in your project.
+
+Check:
+
+```bash
+ls mcp_agent/
+```
+
+### Terminal 4: Start FastAPI
+
+```bash
+cd ~/Desktop/AgentSOC-X
+source venv/bin/activate
+
+uvicorn api.webhook:app \
+  --host 0.0.0.0 \
+  --port 5000 \
+  --reload
+```
+
+FastAPI API address:
+
+http://127.0.0.1:5000
+
+Swagger API documentation:
+
+http://127.0.0.1:5000/docs
+
+### Terminal 5: Start WhatsApp Gateway
+
+```bash
 cd ~/Desktop/AgentSOC-X/agentsocx-whatsapp
 node server.js
-For a different installation location, replace the example path with your actual project path. Complete the WhatsApp authentication flow and confirm the gateway is connected before expecting notifications.
-4. Start the Streamlit dashboard (optional)
-In another terminal, from the project root with the virtual environment active:
-streamlit run webView/app.py
-Streamlit normally displays the local dashboard URL in the terminal (commonly http://localhost:8501).
-5. Connect Wazuh
-Configure your Wazuh integration to deliver the intended alert payload to the FastAPI webhook. Verify the endpoint and payload mapping in the current API implementation before changing a production Wazuh integration.
-Submitting a test alert
-The project webhook has been used with the /alert route and fields such as event, source_ip, username, and attempts. Confirm the current route and required fields in api/webhook.py before testing.
+```
 
-Example request using a documentation-only IP address:
-curl -X POST http://127.0.0.1:5000/alert   -H "Content-Type: application/json"   -d '{
-    "event": "SSH authentication test alert",
+Check gateway health, if the application exposes this endpoint:
+
+```bash
+curl http://127.0.0.1:3000/health
+```
+
+### Terminal 6: Start Streamlit Dashboard
+
+```bash
+cd ~/Desktop/AgentSOC-X
+source venv/bin/activate
+
+streamlit run webView/app.py
+```
+
+Open the dashboard:
+
+http://localhost:8501
+
+## 8. Testing the Alert API
+
+AgentSOC-X receives security alerts through its FastAPI webhook.
+
+Example test request:
+
+```bash
+curl -X POST http://127.0.0.1:5000/alert \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event": "Multiple failed SSH authentication attempts",
     "source_ip": "192.0.2.123",
     "username": "demo_user",
     "attempts": 2
   }'
-192.0.2.123 is from a reserved documentation range and is used here as a test value, not as a real external attacker address.
+```
 
-Check the backend logs and SQLite incident records to confirm how the alert was processed. A successful HTTP response alone does not prove that every downstream component completed successfully.
-Validation
-Basic syntax checks can be run from the project root:
-# Activate the virtual environment first
+The example uses `192.0.2.123`, a documentation-only IP address. It is suitable for demonstrations and should not be treated as a real attack source.
+
+Check the FastAPI terminal to observe the alert processing workflow.
+
+## 9. Incident Investigation Workflow
+
+After receiving an alert, AgentSOC-X performs its investigation and response workflow.
+
+### Phase 1: Alert Detection and Ingestion
+
+- Wazuh generates a security alert.
+- FastAPI receives the alert.
+- The Alert Worker processes the incoming event.
+- The Incident Builder creates the incident context.
+
+### Phase 2: Agent Orchestration and MCP
+
+- The Agent Orchestrator coordinates investigation tasks.
+- The local LLM receives context and available tool definitions.
+- The LLM can request relevant tools.
+- The MCP Client communicates with the MCP Server.
+- Tool results return to the orchestrator for further reasoning.
+
+### Phase 3: Threat Intelligence
+
+The system enriches the source IP using:
+
+- VirusTotal.
+- AbuseIPDB.
+
+The results provide additional information about the reputation of the source IP.
+
+### Phase 4: MITRE ATT&CK Knowledge Retrieval
+
+The MITRE retrieval system uses:
+
+- Nomic Embed Text.
+- ChromaDB.
+- MITRE ATT&CK knowledge.
+
+The system searches for potentially relevant attack techniques using semantic retrieval.
+
+A retrieved technique is an investigation candidate, not proof that an attack occurred.
+
+### Phase 5: Risk Analysis and AI Reasoning
+
+The system combines investigation evidence with campaign information and machine learning-based risk prediction.
+
+The local LLM provides contextual security analysis and recommendations.
+
+### Phase 6: Decision and Response
+
+The Decision Engine evaluates the available information and applies deterministic response policies.
+
+The Response Executor handles the permitted response actions, such as:
+
+- Log-only actions.
+- IP blocking.
+- Account-related response actions.
+
+Actual execution depends on the implemented policy, validation, and system configuration.
+
+### Phase 7: Incident Storage and Notification
+
+- Incident information is stored in SQLite.
+- The Streamlit dashboard displays incident information.
+- The WhatsApp gateway can send incident notifications.
+
+## 10. Database
+
+AgentSOC-X uses SQLite as its persistent incident database.
+
+Example database file:
+
+```text
+agentsocx.db
+```
+
+Check database files:
+
+```bash
+find . -maxdepth 3 -name "*.db" -type f
+```
+
+Check the SQLite database:
+
+```bash
+sqlite3 agentsocx.db ".tables"
+```
+
+Display the database schema:
+
+```bash
+sqlite3 agentsocx.db ".schema"
+```
+
+Example query, if the table and column names match the actual schema:
+
+```sql
+SELECT * FROM incidents
+ORDER BY id DESC
+LIMIT 10;
+```
+
+SQLite is included with Python through the `sqlite3` standard-library module. A separate pip installation is not required.
+
+## 11. Important Project Commands
+
+### Display Project Structure
+
+```bash
+tree -I 'venv|.venv|__pycache__|node_modules|.git'
+```
+
+If `tree` is not installed:
+
+```bash
+sudo apt install tree
+```
+
+### Find All Python Files
+
+```bash
+find . -type f -name "*.py" \
+  -not -path "./venv/*" \
+  -not -path "./.venv/*"
+```
+
+### Find Python Functions and Classes
+
+```bash
+grep -RnE '^[[:space:]]*(async[[:space:]]+)?def[[:space:]]|^[[:space:]]*class[[:space:]]' \
+  --include="*.py" \
+  --exclude-dir=venv \
+  --exclude-dir=.venv .
+```
+
+### Check Running Services
+
+```bash
+ps aux | grep -E 'uvicorn|streamlit|ollama|node'
+```
+
+### Check Python Dependencies
+
+```bash
+pip list
+```
+
+### Check Node.js Dependencies
+
+```bash
+cd agentsocx-whatsapp
+npm list
+```
+
+### Check Ollama Models
+
+```bash
+ollama list
+```
+
+## 12. Testing and Evaluation
+
+AgentSOC-X includes testing and evaluation scripts.
+
+Example:
+
+```bash
+python evaluate.py
+```
+
+```bash
+python evaluate_full_pipeline.py
+```
+
+Check the actual script arguments before running them.
+
+Evaluation should consider:
+
+- Alert ingestion.
+- Threat intelligence integration.
+- MITRE ATT&CK retrieval.
+- Agent orchestration.
+- LLM investigation.
+- Risk prediction.
+- Decision Engine behavior.
+- Response execution and safety.
+- Database storage.
+- Dashboard and notification integration.
+
+Report evaluation results separately from fresh test runs. Processing time may vary with CPU performance, LLM response time, external API availability, and system load.
+
+## 13. Security Considerations
+
+Security is an important part of AgentSOC-X.
+
+- Keep API keys inside environment variables.
+- Do not expose private credentials in source code.
+- Protect WhatsApp authentication/session files.
+- Validate IP addresses before firewall operations.
+- Protect trusted infrastructure using configured policies and whitelists.
+- Review response policies before enabling real network actions.
+- Test with documentation-only IP addresses during demonstrations.
+- Keep incident records and audit information.
+- Do not expose the FastAPI or dashboard services publicly without suitable access controls.
+
+## 14. Known Limitations
+
+- Local LLM inference can be slower on CPU-only systems.
+- Threat intelligence depends on external service availability and API limits.
+- MITRE retrieval may return related techniques that require analyst verification.
+- ML risk predictions depend on the quality and quantity of training data.
+- WhatsApp notifications depend on a working linked session and gateway.
+- Real-world deployment requires additional testing, monitoring, and security hardening.
+
+## 15. Troubleshooting
+
+### Python Module Not Found
+
+Activate the virtual environment and reinstall dependencies:
+
+```bash
 source venv/bin/activate
+pip install -r requirements.txt
+```
 
-# Compile Python modules
-python -m compileall -q agents api mcp_agent
+### Ollama Model Not Found
 
-# Check the WhatsApp gateway JavaScript syntax
-node --check agentsocx-whatsapp/server.js
+Check installed models:
 
-# Validate the WhatsApp package manifest
-node -e "JSON.parse(require('fs').readFileSync('agentsocx-whatsapp/package.json')); console.log('package.json: valid')"
-These checks validate syntax and package-manifest formatting. They do not prove that Wazuh integration, external API credentials, local model inference, response execution, database initialization, or WhatsApp delivery are working end to end.
-Security notes
-- Run and test the project in an isolated lab before connecting it to production systems.
-- Use test hosts and documentation IP addresses for demonstrations.
-- Protect API keys and WhatsApp authentication/session files.
-- Restrict access to the FastAPI service, dashboard, and notification gateway using appropriate network controls.
-- Review the response executor and policy rules before enabling any real blocking or account action.
-- Maintain backups of incident data and review audit records.
-- Do not expose the development server or dashboard directly to the public internet without appropriate authentication and hardening.
-Limitations
-- Availability of threat-intelligence enrichment depends on external services, network access, API quotas, and valid credentials.
-- Local LLM analysis depends on host resources and model performance.
-- Generated vector stores and model artifacts may need to be prepared separately after cloning.
-- Wazuh, WhatsApp, and other integrations require environment-specific configuration.
-- AI-generated conclusions can be incorrect and must be evaluated against supporting evidence.
-- A successful health check or syntax check is not equivalent to a complete security validation.
-Contributing
-This repository is maintained as an academic capstone project. For bug reports or suggested improvements, open a GitHub issue with:
-- A clear description of the problem.
-- Steps to reproduce it.
-- Relevant sanitized logs.
-- Operating system and software versions.
-Never include passwords, API keys, access tokens, private incident data, or WhatsApp session files in an issue.
+```bash
+ollama list
+```
+
+Download the missing model:
+
+```bash
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+```
+
+### FastAPI Port Already in Use
+
+Check the process using port 5000:
+
+```bash
+sudo lsof -i :5000
+```
+
+### Streamlit Dashboard Not Starting
+
+Check Streamlit installation:
+
+```bash
+pip show streamlit
+```
+
+Start again:
+
+```bash
+streamlit run webView/app.py
+```
+
+### WhatsApp Gateway Not Starting
+
+Check Node.js:
+
+```bash
+node --version
+npm --version
+```
+
+Check dependencies:
+
+```bash
+cd agentsocx-whatsapp
+npm install
+npm list
+```
+
+Review the terminal output and verify that the WhatsApp library used by `server.js` is installed.
+
+## 16. Future Improvements
+
+Possible future improvements include:
+
+- Improved MITRE ATT&CK retrieval accuracy.
+- More comprehensive security datasets.
+- Improved ML risk prediction.
+- Additional security tool integrations.
+- Enhanced dashboard analytics.
+- More detailed incident correlation.
+- Improved policy management and response auditing.
+- Additional testing under real SOC workloads.
+
+## 17. Project Information
+
+**Project:** AgentSOC-X
+
+**Title:** An LLM-Powered Multi-Agent Workflow System for Security Alert Analysis and Incident Response
+
+**Programme:** Information and Communications Engineering (ICE)
+
+**Department:** Computer Science and Engineering (CSE)
+
+**Institution:** East West University
+
+---
+
+
+The project demonstrates how local LLM reasoning and multi-agent orchestration can support security alert investigation and controlled incident response for small SOC teams.
